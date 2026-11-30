@@ -1,4 +1,4 @@
-const CACHE_NAME = "compostherapy-v2-pwa-5";
+const CACHE_NAME = "compostherapy-v2-pwa-7";
 const STATIC_ASSETS = [
   "./",
   "./index.html",

@@ -4,11 +4,11 @@
  */
 
 /**
- * הוראות עדכון גרסת אפליקציה:
- * 1. עדכן את הערך של APP_VERSION כאן (לדוגמה: "v2.1.1").
- * 2. עדכן בהתאמה את CACHE_NAME בקובץ sw.js כדי שהדפדפן ירענן את הקבצים.
- */
-const APP_VERSION = "v2.1.0";
+* הוראות עדכון גרסת אפליקציה:
+* 1. עדכן את הערך של APP_VERSION כאן (לדוגמה: "v2.1.1").
+* 2. עדכן בהתאמה את CACHE_NAME בקובץ sw.js כדי שהדפדפן ירענן את הקבצים.
+*/
+const APP_VERSION = "v2.1.1";
 
 /**
  * קישורי סרטוני הדרכה למסך הכניסה (הדבק כתובת YouTube או MP4 כשיעלו הסרטונים)
@@ -31,7 +31,7 @@ const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmdXdxd2p0am1lc2Z5ZGxnamx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MzAyNjQsImV4cCI6MjExMDUwNjI2NH0.Y4VTTThkp3Z00rcpWlN-AmBLFcgJrfSCb51GsfJ1fO4";
 
 // Initialize official @supabase/supabase-js v2 client safely
-const supabase =
+const supabaseClient =
   window.supabase && typeof window.supabase.createClient === "function"
     ? window.supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY, {
       auth: {
@@ -543,7 +543,7 @@ async function resolveAuthenticatedUserProfile(authUser, allUsers, allUnits) {
     }
     if (Object.keys(syncPatch).length > 0) {
       Object.assign(profile, syncPatch);
-      supabase.from("users").update(syncPatch).eq("id", profile.id).then(({ error }) => {
+      supabaseClient.from("users").update(syncPatch).eq("id", profile.id).then(({ error }) => {
         if (error) console.error("Profile sync error:", error);
       });
     }
@@ -564,7 +564,7 @@ async function resolveAuthenticatedUserProfile(authUser, allUsers, allUnits) {
     newProfilePayload.rank_title = "♻️ נאמן מיחזור";
 
     try {
-      const { data: inserted, error: insertError } = await supabase
+      const { data: inserted, error: insertError } = await supabaseClient
         .from("users")
         .insert(newProfilePayload)
         .select();
@@ -703,7 +703,7 @@ async function loadAllSupabaseData(silent = false) {
     const nowIso = new Date().toISOString();
 
     const selectTable = async (table) => {
-      const { data, error } = await supabase.from(table).select("*");
+      const { data, error } = await supabaseClient.from(table).select("*");
       if (error) {
         console.error(`Supabase select ${table} error:`, error);
         return [];
@@ -711,12 +711,12 @@ async function loadAllSupabaseData(silent = false) {
       return Array.isArray(data) ? data : [];
     };
 
-    const activeDropsPromise = supabase
+    const activeDropsPromise = supabaseClient
       .from("active_resource_drops")
       .select("*")
       .then(async ({ data, error }) => {
         if (!error && Array.isArray(data)) return data;
-        const fallback = await supabase
+        const fallback = await supabaseClient
           .from("resource_drops")
           .select("*")
           .in("status", ["open", "claimed"])
@@ -2272,7 +2272,7 @@ async function updateUnitInSupabase(unitId, patchFields, customSuccessMsg = null
   if (unit) Object.assign(unit, patchFields);
   renderAll();
 
-  const { error } = await supabase
+  const { error } = await supabaseClient
     .from("units")
     .update(patchFields)
     .eq("unit_id", cleanUnitId);
@@ -2329,7 +2329,7 @@ window.handleDropAction = async function (dropId, action, rejectionReason = null
   Object.assign(drop, payload);
   renderAll();
 
-  const { error } = await supabase
+  const { error } = await supabaseClient
     .from("resource_drops")
     .update(payload)
     .eq("id", dropId);
@@ -2356,7 +2356,7 @@ window.handleDropAction = async function (dropId, action, rejectionReason = null
       rank_title: nextRankInfo.rankTitle
     };
     Object.assign(reporter, userPatch);
-    const { error: userErr } = await supabase
+    const { error: userErr } = await supabaseClient
       .from("users")
       .update(userPatch)
       .eq("id", reporter.id);
@@ -2545,7 +2545,7 @@ function bindUiEvents() {
     const errorBox = document.getElementById("auth-error-box");
     errorBox?.classList.add("hidden");
 
-    if (!supabase) {
+    if (!supabaseClient) {
       if (errorBox) {
         errorBox.textContent = "שגיאה בטעינת מערכת ההתחברות (Supabase SDK). רענן את הדף ונסה שוב.";
         errorBox.classList.remove("hidden");
@@ -2557,7 +2557,7 @@ function bindUiEvents() {
     if (googleBtnLabel) googleBtnLabel.textContent = "מתחבר ל-Google...";
 
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabaseClient.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: window.location.origin
@@ -2599,7 +2599,7 @@ function bindUiEvents() {
     if (submitText) submitText.textContent = "שולח קישור כניסה...";
 
     try {
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await supabaseClient.auth.signInWithOtp({
         email,
         options: {
           emailRedirectTo: window.location.origin
@@ -2626,7 +2626,7 @@ function bindUiEvents() {
   // 2. Sign Out Button (`supabase.auth.signOut()`)
   document.getElementById("btn-sign-out")?.addEventListener("click", async () => {
     try {
-      await supabase.auth.signOut();
+      await supabaseClient.auth.signOut();
     } catch (err) {
       console.error("Error signing out:", err);
     }
@@ -2839,7 +2839,7 @@ function bindUiEvents() {
             state.reportPinMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
           }
         },
-        () => {},
+        () => { },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
@@ -2942,7 +2942,7 @@ function bindUiEvents() {
         );
       }
 
-      const { error } = await supabase
+      const { error } = await supabaseClient
         .from("resource_drops")
         .insert(payload);
 
@@ -3042,7 +3042,7 @@ function bindUiEvents() {
     }
 
     try {
-      const { error: weighErr } = await supabase
+      const { error: weighErr } = await supabaseClient
         .from("weighing_logs")
         .insert(payload);
       if (weighErr) throw weighErr;
@@ -3200,7 +3200,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 
-  if (!supabase) {
+  if (!supabaseClient) {
     const errorBox = document.getElementById("auth-error-box");
     if (errorBox) {
       errorBox.textContent = "שגיאה בטעינת מערכת ההתחברות (Supabase SDK). בדוק חיבור אינטרנט ורענן את הדף.";
@@ -3212,7 +3212,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Wait for Supabase Auth to finish parsing URL hash/code and restoring session
   try {
-    const { data, error } = await supabase.auth.getSession();
+    const { data, error } = await supabaseClient.auth.getSession();
     if (error) throw error;
     await handleAuthSessionChange(data?.session || null);
   } catch (err) {
@@ -3226,7 +3226,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // Subscribe to subsequent auth state changes (Google OAuth / Magic Link / Sign-in / Sign-out)
-  supabase.auth.onAuthStateChange((event, session) => {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
     if (event === "INITIAL_SESSION") return;
     if (event === "TOKEN_REFRESHED" && session) {
       state.session = session;
