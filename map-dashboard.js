@@ -30,18 +30,17 @@ const SUPABASE_PROJECT_URL = "https://ffuwqwjtjmesfydlgjlx.supabase.co";
 const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmdXdxd2p0am1lc2Z5ZGxnamx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MzAyNjQsImV4cCI6MjExMDUwNjI2NH0.Y4VTTThkp3Z00rcpWlN-AmBLFcgJrfSCb51GsfJ1fO4";
 
-// Initialize official @supabase/supabase-js v2 client
-if (!window.supabase || typeof window.supabase.createClient !== "function") {
-  throw new Error("Supabase JS SDK v2 failed to load from CDN.");
-}
-
-const supabase = window.supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true
-  }
-});
+// Initialize official @supabase/supabase-js v2 client safely
+const supabase =
+  window.supabase && typeof window.supabase.createClient === "function"
+    ? window.supabase.createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    })
+    : null;
 
 const BASE_COORDS = [32.2225, 34.9915]; // Tzur Yigal - Kochav Yair center
 
@@ -2541,18 +2540,35 @@ function bindUiEvents() {
   // 1a. Google OAuth Sign-In Button
   document.getElementById("btn-google-oauth")?.addEventListener("click", async () => {
     const googleBtn = document.getElementById("btn-google-oauth");
+    const googleBtnLabel = googleBtn?.querySelector("span");
+    const origLabel = googleBtnLabel?.textContent || "המשך עם Google";
     const errorBox = document.getElementById("auth-error-box");
     errorBox?.classList.add("hidden");
+
+    if (!supabase) {
+      if (errorBox) {
+        errorBox.textContent = "שגיאה בטעינת מערכת ההתחברות (Supabase SDK). רענן את הדף ונסה שוב.";
+        errorBox.classList.remove("hidden");
+      }
+      return;
+    }
+
     if (googleBtn) googleBtn.disabled = true;
+    if (googleBtnLabel) googleBtnLabel.textContent = "מתחבר ל-Google...";
 
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: window.location.origin
         }
       });
       if (error) throw error;
+      if (data?.url) {
+        window.location.assign(data.url);
+      } else {
+        throw new Error("לא התקבל קישור הפניה מ-Google. נסה שוב.");
+      }
     } catch (err) {
       console.error("Google OAuth Error:", err);
       if (errorBox) {
@@ -2561,6 +2577,7 @@ function bindUiEvents() {
         errorBox.classList.remove("hidden");
       }
       if (googleBtn) googleBtn.disabled = false;
+      if (googleBtnLabel) googleBtnLabel.textContent = origLabel;
     }
   });
 
@@ -3181,6 +3198,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       errorBox.classList.remove("hidden");
     }
     window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  if (!supabase) {
+    const errorBox = document.getElementById("auth-error-box");
+    if (errorBox) {
+      errorBox.textContent = "שגיאה בטעינת מערכת ההתחברות (Supabase SDK). בדוק חיבור אינטרנט ורענן את הדף.";
+      errorBox.classList.remove("hidden");
+    }
+    showAuthGateScreen();
+    return;
   }
 
   // Wait for Supabase Auth to finish parsing URL hash/code and restoring session
