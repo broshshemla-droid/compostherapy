@@ -3,6 +3,29 @@
  * Mobile-First RTL Community Composting Management & Monitoring App
  */
 
+/**
+ * הוראות עדכון גרסת אפליקציה:
+ * 1. עדכן את הערך של APP_VERSION כאן (לדוגמה: "v2.1.1").
+ * 2. עדכן בהתאמה את CACHE_NAME בקובץ sw.js כדי שהדפדפן ירענן את הקבצים.
+ */
+const APP_VERSION = "v2.1.0";
+
+/**
+ * קישורי סרטוני הדרכה למסך הכניסה (הדבק כתובת YouTube או MP4 כשיעלו הסרטונים)
+ */
+const TUTORIAL_VIDEOS = {
+  owner: {
+    title: "♻️ הדרכה לבעל קומפוסטר",
+    description: "הסבר קצר על הזנת שקילות, עדכון סטטוס העמדה ואישור איסוף חומר אורגני.",
+    url: ""
+  },
+  trustee: {
+    title: "🌱 הדרכה לנאמן מיחזור",
+    description: "הסבר קצר על דיווח ערימות גזם ופסולת אורגנית ברחוב ומעקב אחר הדירוג.",
+    url: ""
+  }
+};
+
 const SUPABASE_PROJECT_URL = "https://ffuwqwjtjmesfydlgjlx.supabase.co";
 const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmdXdxd2p0am1lc2Z5ZGxnamx4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MzAyNjQsImV4cCI6MjExMDUwNjI2NH0.Y4VTTThkp3Z00rcpWlN-AmBLFcgJrfSCb51GsfJ1fO4";
@@ -1712,20 +1735,78 @@ function renderOwnerView() {
     locEl.textContent = unit.location_description || "צור יגאל כוכב יאיר";
   }
 
-  // Sum weighing logs strictly for this unit ONLY
+  // Sum weighing logs strictly for this unit ONLY (all-time + current month)
+  const getLogKg = (w) =>
+    (parseFloat(w.kitchen_kg ?? w.kitchen_waste_kg ?? 0) || 0) +
+    (parseFloat(w.garden_kg ?? w.garden_waste_kg ?? 0) || 0);
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+  const isCurrentMonthLog = (w) => {
+    const rawDate = w.created_at || w.logged_at || w.date || w.updated_at;
+    if (!rawDate) return false;
+    const d = new Date(rawDate);
+    return !Number.isNaN(d.getTime()) && d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+  };
+
   const unitLogs = state.weighingLogs.filter(
     (w) => String(w.unit_id || w.composter_id || "") === activeUnitId
   );
-  const unitTotalKg = unitLogs.reduce(
-    (acc, w) =>
-      acc +
-      (parseFloat(w.kitchen_kg ?? w.kitchen_waste_kg ?? 0) || 0) +
-      (parseFloat(w.garden_kg ?? w.garden_waste_kg ?? 0) || 0),
-    0
-  );
+  const unitTotalKg = unitLogs.reduce((acc, w) => acc + getLogKg(w), 0);
+  const unitMonthlyKg = unitLogs
+    .filter(isCurrentMonthLog)
+    .reduce((acc, w) => acc + getLogKg(w), 0);
+
   const unitTotalEl = document.getElementById("owner-unit-weighing-total");
   if (unitTotalEl) {
-    unitTotalEl.textContent = `סה"כ נשקל בעמדה: ${unitTotalKg.toFixed(1)} ק"ג`;
+    unitTotalEl.textContent = `${unitTotalKg.toFixed(1)} ק"ג`;
+  }
+  const unitMonthlyEl = document.getElementById("owner-unit-weighing-monthly");
+  if (unitMonthlyEl) {
+    unitMonthlyEl.textContent = `${unitMonthlyKg.toFixed(1)} ק"ג`;
+  }
+
+  // Monthly Top 3 Ranking among PRIVATE composters only (excluding public stations)
+  const isPublicComposterUnit = (u) => {
+    const uid = getUnitId(u);
+    return ["CO-0001", "CO-0017", "CO-0018"].includes(uid) || Boolean(u?.is_public);
+  };
+  const activeUnitIsPublic = isPublicComposterUnit(unit);
+  const rankBadgeEl = document.getElementById("owner-unit-monthly-rank-badge");
+
+  if (rankBadgeEl) {
+    if (!activeUnitIsPublic && unitMonthlyKg > 0) {
+      const privateUnitIds = new Set(
+        state.units.filter((u) => !isPublicComposterUnit(u)).map((u) => getUnitId(u))
+      );
+      const monthlyTotalsByPrivateUnit = {};
+      state.weighingLogs.forEach((w) => {
+        if (!isCurrentMonthLog(w)) return;
+        const uid = String(w.unit_id || w.composter_id || "").trim();
+        if (!uid || !privateUnitIds.has(uid)) return;
+        monthlyTotalsByPrivateUnit[uid] = (monthlyTotalsByPrivateUnit[uid] || 0) + getLogKg(w);
+      });
+
+      const sortedPrivate = Object.entries(monthlyTotalsByPrivateUnit)
+        .filter(([, kg]) => kg > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      const rankIdx = sortedPrivate.findIndex(([uid]) => uid === activeUnitId);
+      if (rankIdx >= 0 && rankIdx < 3) {
+        const medals = [
+          "🥇 מקום 1 החודש מבין הקומפוסטרים הפרטיים!",
+          "🥈 מקום 2 החודש מבין הקומפוסטרים הפרטיים!",
+          "🥉 מקום 3 החודש מבין הקומפוסטרים הפרטיים!"
+        ];
+        rankBadgeEl.textContent = medals[rankIdx];
+        rankBadgeEl.classList.remove("hidden");
+      } else {
+        rankBadgeEl.classList.add("hidden");
+      }
+    } else {
+      rankBadgeEl.classList.add("hidden");
+    }
   }
 
   // Unified Status & Health Card ("סטטוס ובריאות הערימה")
@@ -2378,7 +2459,85 @@ function renderAll() {
   }
 }
 
+function toEmbedVideoUrl(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+  const ytMatch = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/
+  );
+  if (ytMatch) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`;
+  }
+  return url;
+}
+
+function openTutorialVideoModal(roleKey) {
+  const cfg = TUTORIAL_VIDEOS[roleKey];
+  const dialog = document.getElementById("dialog-tutorial-video");
+  const titleEl = document.getElementById("tutorial-video-title");
+  const bodyEl = document.getElementById("tutorial-video-body");
+  if (!dialog || !cfg || !bodyEl) return;
+
+  if (titleEl) titleEl.textContent = cfg.title;
+
+  const videoUrl = String(cfg.url || "").trim();
+  if (!videoUrl) {
+    bodyEl.innerHTML = `
+      <div class="p-6 text-center space-y-2.5 bg-slate-800">
+        <div class="text-3xl">🎬</div>
+        <div class="text-sm font-extrabold text-emerald-300">סרטון ההדרכה יעלה בקרוב!</div>
+        <p class="text-xs text-slate-300 leading-relaxed">${cfg.description}</p>
+      </div>
+    `;
+  } else if (/\.(mp4|webm|mov)(\?.*)?$/i.test(videoUrl)) {
+    bodyEl.innerHTML = `
+      <video controls playsinline class="w-full aspect-video bg-black">
+        <source src="${videoUrl}" />
+      </video>
+    `;
+  } else {
+    const embedUrl = toEmbedVideoUrl(videoUrl);
+    bodyEl.innerHTML = `
+      <iframe src="${embedUrl}" title="${cfg.title}"
+        class="w-full aspect-video border-0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen></iframe>
+    `;
+  }
+
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+  }
+}
+
+function closeTutorialVideoModal() {
+  const dialog = document.getElementById("dialog-tutorial-video");
+  const bodyEl = document.getElementById("tutorial-video-body");
+  if (bodyEl) bodyEl.innerHTML = "";
+  if (dialog) {
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+  }
+}
+
 function bindUiEvents() {
+  // 0. App Version Display & Tutorial Video Modal Buttons
+  const versionBadge = document.getElementById("app-version-badge");
+  if (versionBadge) versionBadge.textContent = `גרסה ${APP_VERSION}`;
+  const footerVersion = document.getElementById("app-footer-version");
+  if (footerVersion) footerVersion.textContent = APP_VERSION;
+
+  document.getElementById("btn-tutorial-owner")?.addEventListener("click", () => {
+    openTutorialVideoModal("owner");
+  });
+  document.getElementById("btn-tutorial-trustee")?.addEventListener("click", () => {
+    openTutorialVideoModal("trustee");
+  });
+  document.getElementById("btn-close-tutorial-dialog")?.addEventListener("click", closeTutorialVideoModal);
+  document.getElementById("btn-dismiss-tutorial-dialog")?.addEventListener("click", closeTutorialVideoModal);
+
   // 1a. Google OAuth Sign-In Button
   document.getElementById("btn-google-oauth")?.addEventListener("click", async () => {
     const googleBtn = document.getElementById("btn-google-oauth");

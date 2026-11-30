@@ -1,10 +1,16 @@
-const CACHE_NAME = "compostherapy-v2-pwa-3";
+const CACHE_NAME = "compostherapy-v2-pwa-4";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
+  "./privacy.html",
   "./map-dashboard.js",
   "./waste-zones.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./icons/logo-main.jpg",
+  "./icons/icon-192x192.png",
+  "./icons/icon-512x512.png",
+  "./icons/apple-touch-icon.png",
+  "./icons/favicon-32x32.png"
 ];
 
 self.addEventListener("install", (event) => {

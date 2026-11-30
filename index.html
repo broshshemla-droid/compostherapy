@@ -10,8 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="קומפוסתרפיה" />
   <title>קומפוסתרפיה - מערך הקומפוסטציה היישובי</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%2315803d'/><text x='96' y='130' font-size='108' text-anchor='middle'>🌱</text></svg>" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64x64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -143,16 +144,33 @@
       dir="rtl">
       <!-- Brand Logo & Welcome Title -->
       <div class="flex flex-col items-center text-center space-y-2.5">
-        <div
-          class="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-3xl shadow-lg border-2 border-emerald-400">
-          🌱
-        </div>
+        <img src="./icons/logo-main.jpg" alt="לוגו קומפוסתרפיה"
+          class="w-20 h-20 rounded-2xl object-cover shadow-lg border-2 border-emerald-400" />
         <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 leading-snug">
           מערך הקומפוסטציה הקהילתי • כוכב יאיר - צור יגאל
         </h1>
         <p class="text-xs md:text-sm text-slate-500 leading-relaxed">
           כניסה והרשמה מהירה לתושבים, נאמני מיחזור ובעלי עמדות קומפוסט — ללא צורך בסיסמה
         </p>
+      </div>
+
+      <!-- Compact Tutorial Videos Strip -->
+      <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3 space-y-2">
+        <div class="flex items-center justify-between text-xs font-extrabold text-emerald-900">
+          <span>🎬 סרטוני הדרכה קצרים (לפני שמתחילים)</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-tutorial-owner"
+            class="py-2 px-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>♻️</span>
+            <span>הדרכה לבעל קומפוסטר</span>
+          </button>
+          <button type="button" id="btn-tutorial-trustee"
+            class="py-2 px-2.5 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>🌱</span>
+            <span>הדרכה לנאמן מיחזור</span>
+          </button>
+        </div>
       </div>
 
       <!-- Google OAuth Sign-In Button -->
@@ -213,8 +231,18 @@
         class="hidden rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs font-bold text-red-700">
       </div>
 
-      <div class="pt-3 border-t border-slate-100 text-center text-[0.72rem] text-slate-400">
-        משתמשים חדשים נרשמים אוטומטית כנאמני מיחזור קהילתיים עם הכניסה הראשונה
+      <div class="pt-3 border-t border-slate-100 text-center space-y-2 text-[0.72rem] text-slate-400">
+        <div>משתמשים חדשים נרשמים אוטומטית כנאמני מיחזור קהילתיים עם הכניסה הראשונה</div>
+        <div class="flex items-center justify-center gap-3 text-[0.72rem]">
+          <a href="./privacy.html" class="text-emerald-700 hover:text-emerald-800 font-bold underline">
+            מדיניות פרטיות
+          </a>
+          <span aria-hidden="true">•</span>
+          <span id="app-version-badge"
+            class="font-mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+            גרסה v2.1.0
+          </span>
+        </div>
       </div>
     </div>
   </section>
@@ -442,10 +470,6 @@
           <form id="owner-weighing-form" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
               <h3 class="text-sm md:text-base font-extrabold text-slate-800">1. ⚖️ הזנת שקילה</h3>
-              <span id="owner-unit-weighing-total"
-                class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
-                סה"כ נשקל בעמדה: 0 ק"ג
-              </span>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -470,6 +494,25 @@
               class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs md:text-sm shadow-sm transition">
               💾 שמור שקילה ביומן השקילות
             </button>
+
+            <!-- Weighing Totals & Monthly Private Leaderboard Rank (Below Save Button) -->
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div
+                  class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold text-slate-700">
+                  <span>סה"כ נשקל בעמדה:</span>
+                  <span id="owner-unit-weighing-total" class="text-emerald-700">0.0 ק"ג</span>
+                </div>
+                <div
+                  class="flex items-center justify-between bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200 text-xs font-extrabold text-emerald-900">
+                  <span>סה"כ נשקל החודש:</span>
+                  <span id="owner-unit-weighing-monthly" class="text-emerald-700">0.0 ק"ג</span>
+                </div>
+              </div>
+              <div id="owner-unit-monthly-rank-badge"
+                class="hidden rounded-xl bg-amber-50 border-2 border-amber-300 px-3 py-2 text-xs md:text-sm font-extrabold text-amber-900 text-center shadow-sm">
+              </div>
+            </div>
           </form>
         </div>
 
@@ -1052,7 +1095,38 @@
       </section>
 
     </main>
+
+    <footer class="max-w-5xl mx-auto px-4 pt-2 pb-6 text-center text-xs text-slate-500 flex items-center justify-center gap-3">
+      <a href="./privacy.html" class="text-emerald-700 hover:text-emerald-800 font-bold underline">
+        מדיניות פרטיות
+      </a>
+      <span aria-hidden="true">•</span>
+      <span id="app-footer-version" class="font-mono font-bold text-slate-400">v2.1.0</span>
+    </footer>
   </div><!-- End of #authenticated-app-shell -->
+
+  <!-- ===================================================================== -->
+  <!-- DIALOG 0: Tutorial Video Modal ("סרטון הדרכה")                        -->
+  <!-- ===================================================================== -->
+  <dialog id="dialog-tutorial-video"
+    class="rounded-2xl shadow-2xl border border-slate-200 p-0 w-[92%] max-w-lg bg-white text-slate-900" dir="rtl">
+    <div class="p-4 space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h3 id="tutorial-video-title" class="text-base font-extrabold text-slate-800">🎬 סרטון הדרכה</h3>
+        <button type="button" id="btn-close-tutorial-dialog"
+          class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
+      </div>
+      <div id="tutorial-video-body" class="rounded-xl overflow-hidden bg-slate-900 text-white">
+        <!-- Video player or placeholder rendered dynamically -->
+      </div>
+      <div class="flex justify-end">
+        <button type="button" id="btn-dismiss-tutorial-dialog"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">
+          סגור
+        </button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- ===================================================================== -->
   <!-- DIALOG 1: Report Organic Material Drop ("דווח במיקום הנוכחי שלי")      -->
